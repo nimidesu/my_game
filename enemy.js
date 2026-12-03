@@ -103,15 +103,25 @@ function collideWithEnemies(prevBottom) {
 // ④ 描く：配列の敵を1体ずつ取り出して描く
 function drawEnemies() {
   for (const enemy of enemies) {
-    if (enemy.isAlert) {
-      ctx.fillStyle = "#1e00ff"; // 加速中の色（例：濃いピンク）
-    } else if (enemy.canNotice) {
-      ctx.fillStyle = "#60a7ff"; // 加速する敵の通常時の色（例：黄色）
+    if (enemy.canNotice) {
+      // 時間経過で色相(0〜360)を回転させて虹色にする
+      const hue = (performance.now() / 5) % 360;
+      ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+
+      // 発光（ネオン）エフェクトを追加
+      ctx.shadowColor = `hsl(${hue}, 100%, 50%)`;
+      ctx.shadowBlur = 20;
     } else {
-      ctx.fillStyle = "#ff6b6b"; // 普通の敵の色（赤）
+      ctx.fillStyle = "#ff6b6b";
+      ctx.shadowBlur = 0; // 普通の敵は光らせない
     }
+
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
+
+  // 他の描画（文字など）に光が移らないようリセット
+  ctx.shadowBlur = 0;
+
   ctx.fillStyle = "#e8eeff";
   ctx.fillText("敵 = " + enemies.length, 10, 40);
 }
