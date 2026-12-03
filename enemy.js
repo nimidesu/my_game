@@ -78,23 +78,38 @@ function updateEnemies(dt)
 }
 // プレイヤーとぶつかったとき：上から落ちてきたときだけ、敵を倒す
 function collideWithEnemies(prevBottom) {
+  let stomped = false; // このフレームで敵を踏んだかどうか
+
   for (const enemy of enemies) {
-    if (aabb(player, enemy) && prevBottom <= enemy.y && player.vy > 0) {
+    if (!aabb(player, enemy)) continue; // そもそも当たっていなければスキップ
+
+    // ① 上から踏んだ判定（すでにこのフレームで踏んでいれば、vyが上向きでも踏んだ扱いにする）
+    if (prevBottom <= enemy.y && (player.vy > 0 || stomped)) {
       enemy.alive = false;            // 倒した（状態を書き換える）
       player.vy = -JUMP_SPEED / 2;    // 踏んだら、少し跳ねる
-       score = score + 1;              // 点数を足す（★ main.js の score を書き換える）
-    } else if (aabb(player, enemy) && player.hitTimer <= 0) {
-      player.hp = player.hp - 1;      // 横から当たった：HP を減らす（★ player.js の値を書き換える）
+      score = score + 1;              // 点数を足す
+      stomped = true;                 // 「踏んだ」と記録する
+    } 
+    // ② 横・下から当たった判定（このフレームで1体も踏んでいない場合のみダメージ）
+    else if (!stomped && player.hitTimer <= 0) {
+      player.hp = player.hp - 1;      // HP を減らす
       player.hitTimer = HIT_TIME;     // しばらく当たらない
     }
   }
-   enemies = enemies.filter((enemy) => enemy.alive);   // 生きている敵だけを残す
+
+  enemies = enemies.filter((enemy) => enemy.alive);   // 生きている敵だけを残す
 }
 
 // ④ 描く：配列の敵を1体ずつ取り出して描く
 function drawEnemies() {
-  ctx.fillStyle = "#ff6b6b";
   for (const enemy of enemies) {
+    if (enemy.isAlert) {
+      ctx.fillStyle = "#1e00ff"; // 加速中の色（例：濃いピンク）
+    } else if (enemy.canNotice) {
+      ctx.fillStyle = "#60a7ff"; // 加速する敵の通常時の色（例：黄色）
+    } else {
+      ctx.fillStyle = "#ff6b6b"; // 普通の敵の色（赤）
+    }
     ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
   }
   ctx.fillStyle = "#e8eeff";
